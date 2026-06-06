@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>彩球分類樂</title>
+  <style>
+    :root {
+      --ink: #3c3a35;
+      --cream: #fff9ed;
+      --panel: #fffdf8;
+      --line: #d8cdb9;
+      --red: #c84b4b;
+      --red-dark: #8f2f2f;
+      --blue: #3979b9;
+      --blue-dark: #245786;
+      --yellow: #e2b834;
+      --yellow-dark: #8b6a05;
+      --green: #49785d;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      background: var(--cream);
+      color: var(--ink);
+      font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    }
+
+    button { font: inherit; }
+
+    .app {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      min-height: 460px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 12% 12%, rgba(238, 202, 133, .18), transparent 24%),
+        radial-gradient(circle at 88% 22%, rgba(133, 181, 167, .16), transparent 25%),
+        linear-gradient(180deg, #fffaf0 0%, #f7f0e2 100%);
+    }
+
+    .topbar {
+      position: absolute;
+      z-index: 10;
+      top: 0;
+      left: 0;
+      width: 100%;
+      min-height: 76px;
+      padding: 10px clamp(14px, 3vw, 40px);
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 14px;
+      border-bottom: 2px solid rgba(125, 106, 76, .18);
+      background: rgba(255, 253, 248, .94);
+    }
+
+    .brand {
+      margin: 0;
+      font-size: clamp(25px, 3vw, 38px);
+      line-height: 1.1;
+      color: #5b4936;
+      letter-spacing: .06em;
+    }
+
+    .status {
+      display: flex;
+      gap: clamp(12px, 3vw, 36px);
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stat {
+      min-width: 128px;
+      text-align: center;
+      font-size: clamp(23px, 2.7vw, 34px);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .stat span {
+      display: block;
+      margin-bottom: 2px;
+      font-size: 17px;
+      font-weight: 700;
+      color: #786d60;
+    }
+
+    .sound-button {
+      justify-self: end;
+      min-width: 120px;
+      min-height: 52px;
+      padding: 8px 16px;
+      border: 2px solid #8e806d;
+      border-radius: 14px;
+      background: #fff;
+      color: #4d473f;
+      font-size: 20px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .playfield {
+      position: absolute;
+      inset: 78px 0 0;
+      overflow: hidden;
+    }
+
+    .guide {
+      position: absolute;
+      z-index: 1;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: 92%;
+      padding: 7px 18px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .76);
+      color: #675d50;
+      font-size: clamp(18px, 2vw, 25px);
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .ball {
+      position: absolute;
+      z-index: 4;
+      top: -120px;
+      left: 50%;
+      width: clamp(78px, 9vw, 108px);
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      border: 5px solid rgba(255,255,255,.88);
+      border-radius: 50%;
+      box-shadow: 0 7px 0 rgba(76, 62, 44, .16), 0 10px 22px rgba(64, 51, 36, .16);
+      font-family: "Segoe UI Symbol", "Arial Unicode MS", sans-serif;
+      font-size: clamp(36px, 5vw, 57px);
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 2px 2px rgba(0,0,0,.28);
+      will-change: transform, top, left;
+      transition: none;
+    }
+
+    .ball.red { background: var(--red); }
+    .ball.blue { background: var(--blue); }
+    .ball.yellow { background: var(--yellow); color: #5d4905; text-shadow: none; }
+    .ball.caught {
+      transform: scale(.42) rotate(15deg);
+      opacity: .2;
+      transition: top .42s ease-in, left .42s ease-in, transform .42s ease-in, opacity .36s ease;
+    }
+
+    .buckets {
+      position: absolute;
+      z-index: 5;
+      left: 50%;
+      bottom: clamp(12px, 2vh, 26px);
+      transform: translateX(-50%);
+      width: min(1100px, 96%);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: clamp(10px, 2.5vw, 30px);
+    }
+
+    .bucket {
+      position: relative;
+      min-width: 120px;
+      min-height: clamp(128px, 22vh, 205px);
+      padding: 24px 8px 12px;
+      border: 4px solid;
+      border-radius: 18px 18px 34px 34px;
+      color: #fff;
+      font-size: clamp(22px, 3vw, 34px);
+      font-weight: 900;
+      line-height: 1.2;
+      cursor: pointer;
+      box-shadow: inset 0 9px 0 rgba(255,255,255,.18), 0 7px 0 rgba(61,52,40,.18);
+      transition: transform .16s ease, filter .16s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .bucket::before {
+      content: "";
+      position: absolute;
+      top: -14px;
+      left: -7px;
+      right: -7px;
+      height: 25px;
+      border: 4px solid inherit;
+      border-radius: 50%;
+      background: inherit;
+      filter: brightness(.86);
+    }
+
+    .bucket .symbol {
+      display: block;
+      margin-bottom: 6px;
+      font-size: clamp(33px, 5vw, 55px);
+    }
+
+    .bucket.red { background: var(--red); border-color: var(--red-dark); }
+    .bucket.blue { background: var(--blue); border-color: var(--blue-dark); }
+    .bucket.yellow { background: var(--yellow); border-color: var(--yellow-dark); color: #4f3e08; }
+    .bucket:active { transform: translateY(3px); }
+    .bucket.correct { animation: gentle-pop .42s ease; filter: brightness(1.08); }
+    .bucket.wrong { animation: gentle-shake .34s ease; }
+
+    .screen {
+      position: absolute;
+      z-index: 30;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: rgba(250, 244, 232, .96);
+    }
+
+    .screen.hidden { display: none; }
+
+    .card {
+      width: min(700px, 94vw);
+      max-height: 94dvh;
+      overflow: auto;
+      padding: clamp(22px, 4vw, 44px);
+      border: 3px solid #d5c6ad;
+      border-radius: 28px;
+      background: var(--panel);
+      box-shadow: 0 12px 30px rgba(77, 62, 41, .13);
+      text-align: center;
+    }
+
+    .card h1, .card h2 {
+      margin: 0 0 15px;
+      color: #5c4935;
+      font-size: clamp(38px, 7vw, 66px);
+      line-height: 1.15;
+    }
+
+    .card h2 { font-size: clamp(34px, 6vw, 55px); }
+
+    .intro {
+      margin: 0 auto 18px;
+      font-size: clamp(22px, 3vw, 29px);
+      line-height: 1.65;
+    }
+
+    .legend {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 20px 0 26px;
+      font-size: clamp(18px, 2.4vw, 25px);
+      font-weight: 800;
+    }
+
+    .legend div {
+      padding: 12px 4px;
+      border-radius: 14px;
+      background: #f4eee3;
+    }
+
+    .main-button, .second-button {
+      min-width: 180px;
+      min-height: 62px;
+      margin: 6px;
+      padding: 10px 24px;
+      border: 3px solid #315f47;
+      border-radius: 16px;
+      background: var(--green);
+      color: #fff;
+      font-size: clamp(24px, 3vw, 30px);
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .second-button {
+      border-color: #817461;
+      background: #fff;
+      color: #514a40;
+    }
+
+    .results {
+      margin: 20px auto;
+      display: grid;
+      gap: 11px;
+      font-size: clamp(23px, 3.2vw, 31px);
+      line-height: 1.45;
+    }
+
+    .results strong { color: #345f48; }
+
+    @keyframes gentle-pop {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.035); }
+    }
+
+    @keyframes gentle-shake {
+      0%, 100% { transform: translateX(0); }
+      33% { transform: translateX(-5px); }
+      66% { transform: translateX(5px); }
+    }
+
+    @media (max-width: 680px) {
+      .topbar { min-height: 70px; padding: 7px 10px; grid-template-columns: auto 1fr auto; }
+      .brand { font-size: 22px; }
+      .status { gap: 9px; }
+      .stat { min-width: 74px; font-size: 23px; }
+      .stat span { font-size: 14px; }
+      .sound-button { min-width: 76px; min-height: 48px; padding: 5px 7px; font-size: 17px; }
+      .playfield { inset: 70px 0 0; }
+      .guide { font-size: 17px; }
+      .buckets { width: 98%; gap: 6px; bottom: 8px; }
+      .bucket { min-width: 0; min-height: 135px; padding-inline: 2px; font-size: 20px; border-width: 3px; }
+      .legend { grid-template-columns: 1fr; }
+    }
+
+    @media (max-height: 620px) {
+      .topbar { min-height: 62px; padding-block: 5px; }
+      .playfield { inset: 62px 0 0; }
+      .guide { top: 5px; padding-block: 4px; }
+      .buckets { bottom: 5px; }
+      .bucket { min-height: 112px; padding-top: 16px; font-size: 20px; }
+      .bucket .symbol { margin-bottom: 2px; font-size: 32px; }
+      .card { padding: 18px 25px; }
+      .card h1, .card h2 { margin-bottom: 8px; font-size: 38px; }
+      .intro { margin-bottom: 8px; font-size: 20px; line-height: 1.4; }
+      .legend { margin: 10px 0 14px; }
+      .results { margin: 10px auto; gap: 4px; font-size: 22px; }
+      .main-button, .second-button { min-height: 54px; font-size: 22px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ball, .bucket { transition-duration: .01ms; }
+      .bucket.correct, .bucket.wrong { animation-duration: .01ms; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar" aria-label="遊戲資訊">
+      <h1 class="brand">彩球分類樂</h1>
+      <div class="status">
+        <div class="stat"><span>目前分數</span><b id="score">0</b></div>
+        <div class="stat"><span>剩餘時間</span><b id="timer">03:00</b></div>
+      </div>
+      <button class="sound-button" id="soundButton" type="button" aria-pressed="true">音效 開</button>
+    </header>
+
+    <section class="playfield" id="playfield" aria-label="彩球遊戲區">
+      <div class="guide">看球的顏色與圖案，點一下對應的桶子</div>
+      <div class="buckets">
+        <button class="bucket red" data-color="red" type="button" aria-label="紅色桶，愛心">
+          <span class="symbol" aria-hidden="true">♥</span>紅色桶
+        </button>
+        <button class="bucket blue" data-color="blue" type="button" aria-label="藍色桶，星星">
+          <span class="symbol" aria-hidden="true">★</span>藍色桶
+        </button>
+        <button class="bucket yellow" data-color="yellow" type="button" aria-label="黃色桶，圓點">
+          <span class="symbol" aria-hidden="true">●</span>黃色桶
+        </button>
+      </div>
+    </section>
+
+    <section class="screen" id="startScreen">
+      <div class="card">
+        <h1>彩球分類樂</h1>
+        <p class="intro">看到彩球後，點一下相同顏色與圖案的桶子。<br>輕鬆玩、慢慢看，訓練專注與反應。</p>
+        <div class="legend" aria-label="顏色與圖案說明">
+          <div><span style="color:var(--red)">♥</span> 紅球配紅桶</div>
+          <div><span style="color:var(--blue)">★</span> 藍球配藍桶</div>
+          <div><span style="color:var(--yellow-dark)">●</span> 黃球配黃桶</div>
+        </div>
+        <button class="main-button" id="startButton" type="button">開始遊戲</button>
+      </div>
+    </section>
+
+    <section class="screen hidden" id="endScreen">
+      <div class="card">
+        <h2>今日訓練完成！</h2>
+        <div class="results">
+          <div>本次答對：<strong><span id="finalScore">0</span> 顆</strong></div>
+          <div>訓練時間：<strong>3 分鐘</strong></div>
+          <div>最高紀錄：<strong><span id="bestScore">0</span> 顆</strong></div>
+        </div>
+        <button class="main-button" id="replayButton" type="button">再玩一次</button>
+        <button class="second-button" id="homeButton" type="button">回到開始畫面</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const GAME_SECONDS = 180;
+      const colors = [
+        { id: "red", symbol: "♥", label: "紅色愛心球" },
+        { id: "blue", symbol: "★", label: "藍色星星球" },
+        { id: "yellow", symbol: "●", label: "黃色圓點球" }
+      ];
+
+      const playfield = document.getElementById("playfield");
+      const scoreText = document.getElementById("score");
+      const timerText = document.getElementById("timer");
+      const startScreen = document.getElementById("startScreen");
+      const endScreen = document.getElementById("endScreen");
+      const finalScore = document.getElementById("finalScore");
+      const bestScore = document.getElementById("bestScore");
+      const soundButton = document.getElementById("soundButton");
+      const buckets = [...document.querySelectorAll(".bucket")];
+
+      let score = 0;
+      let running = false;
+      let soundOn = true;
+      let startedAt = 0;
+      let nextSpawnAt = 0;
+      let frameId = 0;
+      let audioContext = null;
+      let activeBalls = [];
+
+      function getBest() {
+        try { return Number(localStorage.getItem("colorBallBest") || 0); }
+        catch (_) { return 0; }
+      }
+
+      function setBest(value) {
+        try { localStorage.setItem("colorBallBest", String(value)); }
+        catch (_) {}
+      }
+
+      function formatTime(seconds) {
+        const safe = Math.max(0, Math.ceil(seconds));
+        return `${String(Math.floor(safe / 60)).padStart(2, "0")}:${String(safe % 60).padStart(2, "0")}`;
+      }
+
+      function stageAt(elapsed) {
+        if (elapsed < 60) return { maxBalls: 1, fallSeconds: 2.5, spawnMin: 2.1, spawnMax: 2.8 };
+        if (elapsed < 120) return { maxBalls: 2, secondBallChance: 0.45, fallSeconds: 1.5, spawnMin: 0.75, spawnMax: 1.35 };
+        return { maxBalls: 1, fallSeconds: 1.1, spawnMin: 1.25, spawnMax: 1.65 };
+      }
+
+      function playSuccessSound() {
+        if (!soundOn) return;
+        audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+        if (audioContext.state === "suspended") audioContext.resume();
+        const now = audioContext.currentTime;
+        const gain = audioContext.createGain();
+        const osc = audioContext.createOscillator();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.linearRampToValueAtTime(560, now + .18);
+        gain.gain.setValueAtTime(.0001, now);
+        gain.gain.exponentialRampToValueAtTime(.13, now + .025);
+        gain.gain.exponentialRampToValueAtTime(.0001, now + .28);
+        osc.connect(gain).connect(audioContext.destination);
+        osc.start(now);
+        osc.stop(now + .3);
+      }
+
+      function removeBall(ball) {
+        activeBalls = activeBalls.filter(item => item !== ball);
+        ball.el.remove();
+      }
+
+      function clearBalls() {
+        activeBalls.forEach(ball => ball.el.remove());
+        activeBalls = [];
+      }
+
+      function spawnBall(now, stage) {
+        if (activeBalls.length >= stage.maxBalls) return;
+        const choice = colors[Math.floor(Math.random() * colors.length)];
+        const el = document.createElement("div");
+        const sidePadding = Math.min(120, playfield.clientWidth * .12);
+        const x = sidePadding + Math.random() * Math.max(10, playfield.clientWidth - sidePadding * 2);
+        el.className = `ball ${choice.id}`;
+        el.textContent = choice.symbol;
+        el.setAttribute("role", "img");
+        el.setAttribute("aria-label", choice.label);
+        el.style.left = `${x}px`;
+        el.style.transform = "translateX(-50%)";
+        playfield.appendChild(el);
+        activeBalls.push({ el, color: choice.id, bornAt: now, duration: stage.fallSeconds * 1000, x });
+      }
+
+      function catchBall(color, bucket) {
+        const matches = activeBalls
+          .filter(ball => ball.color === color && !ball.caught)
+          .sort((a, b) => a.bornAt - b.bornAt);
+
+        if (!matches.length) {
+          bucket.classList.remove("wrong");
+          void bucket.offsetWidth;
+          bucket.classList.add("wrong");
+          return;
+        }
+
+        const ball = matches[0];
+        ball.caught = true;
+        const fieldRect = playfield.getBoundingClientRect();
+        const bucketRect = bucket.getBoundingClientRect();
+        ball.el.style.left = `${bucketRect.left - fieldRect.left + bucketRect.width / 2}px`;
+        ball.el.style.top = `${bucketRect.top - fieldRect.top + bucketRect.height * .32}px`;
+        ball.el.classList.add("caught");
+        bucket.classList.remove("correct");
+        void bucket.offsetWidth;
+        bucket.classList.add("correct");
+        score += 1;
+        scoreText.textContent = score;
+        playSuccessSound();
+        setTimeout(() => removeBall(ball), 430);
+      }
+
+      function gameLoop(now) {
+        if (!running) return;
+        const elapsed = (now - startedAt) / 1000;
+        const remaining = GAME_SECONDS - elapsed;
+        timerText.textContent = formatTime(remaining);
+
+        if (remaining <= 0) {
+          finishGame();
+          return;
+        }
+
+        const stage = stageAt(elapsed);
+        const bucketTop = document.querySelector(".buckets").offsetTop;
+
+        activeBalls.slice().forEach(ball => {
+          if (ball.caught) return;
+          const progress = Math.min(1, (now - ball.bornAt) / ball.duration);
+          const y = -120 + progress * (bucketTop + 105);
+          ball.el.style.top = `${y}px`;
+          if (progress >= 1) removeBall(ball);
+        });
+
+        const visibleBallCount = activeBalls.filter(ball => !ball.caught).length;
+        if (now >= nextSpawnAt && visibleBallCount < stage.maxBalls) {
+          const allowSecondBall = visibleBallCount === 0 || Math.random() < (stage.secondBallChance || 0);
+          if (allowSecondBall) spawnBall(now, stage);
+          nextSpawnAt = now + (stage.spawnMin + Math.random() * (stage.spawnMax - stage.spawnMin)) * 1000;
+        }
+
+        frameId = requestAnimationFrame(gameLoop);
+      }
+
+      function startGame() {
+        if (soundOn) {
+          audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+          if (audioContext.state === "suspended") audioContext.resume();
+        }
+        clearBalls();
+        score = 0;
+        scoreText.textContent = "0";
+        timerText.textContent = "03:00";
+        startScreen.classList.add("hidden");
+        endScreen.classList.add("hidden");
+        running = true;
+        startedAt = performance.now();
+        nextSpawnAt = startedAt + 650;
+        cancelAnimationFrame(frameId);
+        frameId = requestAnimationFrame(gameLoop);
+      }
+
+      function finishGame() {
+        running = false;
+        cancelAnimationFrame(frameId);
+        clearBalls();
+        const best = Math.max(score, getBest());
+        setBest(best);
+        finalScore.textContent = score;
+        bestScore.textContent = best;
+        timerText.textContent = "00:00";
+        endScreen.classList.remove("hidden");
+      }
+
+      buckets.forEach(bucket => {
+        bucket.addEventListener("click", () => {
+          if (running) catchBall(bucket.dataset.color, bucket);
+        });
+        bucket.addEventListener("animationend", () => bucket.classList.remove("correct", "wrong"));
+      });
+
+      document.getElementById("startButton").addEventListener("click", startGame);
+      document.getElementById("replayButton").addEventListener("click", startGame);
+      document.getElementById("homeButton").addEventListener("click", () => {
+        endScreen.classList.add("hidden");
+        startScreen.classList.remove("hidden");
+        scoreText.textContent = "0";
+        timerText.textContent = "03:00";
+      });
+
+      soundButton.addEventListener("click", () => {
+        soundOn = !soundOn;
+        soundButton.textContent = soundOn ? "音效 開" : "音效 關";
+        soundButton.setAttribute("aria-pressed", String(soundOn));
+      });
+
+      document.addEventListener("touchmove", event => event.preventDefault(), { passive: false });
+      window.addEventListener("resize", clearBalls);
+    })();
+  </script>
+</body>
+</html>
